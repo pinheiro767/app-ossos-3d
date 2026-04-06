@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Esqueleto 3D</title>
+  <style>
+    :root{
+      --bg1:#07111f;
+      --bg2:#0e1b30;
+      --text:#eef5ff;
+      --muted:#a9bad8;
+      --accent:#7cc7ff;
+      --accent2:#9f8cff;
+      --panel:rgba(18,28,49,.72);
+      --border:rgba(255,255,255,.15);
+      --danger:#ff8fa3;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;height:100%}
+    body{
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--text);
+      background:radial-gradient(circle at top left,var(--bg2),var(--bg1));
+      overflow:hidden;
+    }
+    #app{position:relative;width:100vw;height:100vh}
+    #scene{position:absolute;inset:0}
+    .hud{
+      position:absolute;z-index:10;top:16px;left:16px;right:16px;
+      display:flex;justify-content:space-between;gap:12px;pointer-events:none;
+    }
+    .panel{
+      pointer-events:auto;background:var(--panel);border:1px solid var(--border);
+      border-radius:20px;padding:14px 16px;backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.28);
+      max-width:420px;
+    }
+    .title{margin:0 0 4px;font-size:1.15rem;font-weight:700}
+    .muted{margin:0;color:var(--muted);font-size:.95rem;line-height:1.4}
+    .controls{
+      position:absolute;z-index:10;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:10px;
+    }
+    button,.link-btn{
+      border:none;border-radius:14px;padding:12px 14px;font-weight:700;cursor:pointer;
+      color:white;background:linear-gradient(135deg,var(--accent),var(--accent2));
+      box-shadow:0 10px 25px rgba(0,0,0,.22);text-decoration:none;
+      display:inline-flex;align-items:center;justify-content:center;
+    }
+    button.secondary,.link-btn.secondary{
+      background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text);
+    }
+    .badge{
+      position:absolute;z-index:10;right:16px;bottom:16px;background:var(--panel);
+      border:1px solid var(--border);border-radius:16px;padding:10px 12px;
+      font-size:.9rem;color:var(--muted);backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+    }
+    .error-box{
+      position:absolute;z-index:20;left:16px;right:16px;top:120px;
+      padding:14px 16px;border-radius:18px;background:rgba(255,143,163,.12);
+      border:1px solid rgba(255,143,163,.35);color:#ffd7df;display:none;
+      white-space:pre-wrap;
+    }
+    @media (max-width:700px){
+      .hud{flex-direction:column}
+      .panel{max-width:none}
+      .controls{right:16px}
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="scene"></div>
+
+    <div class="hud">
+      <div class="panel">
+        <h1 class="title">Esqueleto 3D</h1>
+        <p class="muted">
+          Arraste para girar, use a roda do mouse para zoom e toque para explorar.
+        </p>
+      </div>
+
+      <div class="panel">
+        <h2 class="title" id="partTitle">Modelo anatômico</h2>
+        <p class="muted" id="partText">
+          Se ainda não existir um arquivo .glb, será exibido um modelo 3D de demonstração.
+        </p>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error-box"></div>
+
+    <div class="controls">
+      <a class="link-btn secondary" href="index.html">Voltar ao app</a>
+      <button id="resetBtn" class="secondary">Resetar visão</button>
+      <button id="spinBtn">Pausar rotação</button>
+    </div>
+
+    <div class="badge">3D real com Three.js</div>
+  </div>
+
+  <script type="module">
+    const errorBox = document.getElementById("errorBox");
+    const partTitle = document.getElementById("partTitle");
+    const partText = document.getElementById("partText");
+
+    function showError(msg){
+      errorBox.style.display = "block";
+      errorBox.textContent = msg;
+      partTitle.textContent = "Erro ao carregar 3D";
+      partText.textContent = "Abra esta página por um servidor local. Não use file:// diretamente.";
+    }
+
+    try {
+      const THREE = await import("https://unpkg.com/three@0.160.0/build/three.module.js");
+      const { OrbitControls } = await import("https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js");
+      const { GLTFLoader } = await import("https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
+
+      const sceneWrap = document.getElementById("scene");
+      const resetBtn = document.getElementById("resetBtn");
+      const spinBtn = document.getElementById("spinBtn");
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1020);
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 1.5, 4.5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      sceneWrap.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0, 1, 0);
+      controls.minDistance = 1.6;
+      controls.maxDistance = 10;
+
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x334455, 1.2);
+      scene.add(hemi);
+
+      const dir1 = new THREE.DirectionalLight(0xffffff, 1.4);
+      dir1.position.set(4, 6, 4);
+      scene.add(dir1);
+
+      const dir2 = new THREE.DirectionalLight(0xffffff, 0.8);
+      dir2.position.set(-4, 3, -2);
+      scene.add(dir2);
+
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(8, 64),
+        new THREE.MeshStandardMaterial({
+          color: 0x111a2f,
+          roughness: 0.9,
+          metalness: 0.05
+        })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.02;
+      scene.add(floor);
+
+      let modelRoot = null;
+      let autoRotate = true;
+
+      function addFallbackModel() {
+        const group = new THREE.Group();
+
+        const material = new THREE.MeshStandardMaterial({
+          color: 0xf2f4f8,
+          roughness: 0.55,
+          metalness: 0.08
+        });
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 32), material);
+        head.position.y = 2.2;
+        group.add(head);
+
+        const spine = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 1.15, 8, 16), material);
+        spine.position.y = 1.35;
+        group.add(spine);
+
+        const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.9, 8, 16), material);
+        shoulders.rotation.z = Math.PI / 2;
+        shoulders.position.set(0, 1.72, 0);
+        group.add(shoulders);
+
+        const pelvis = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.08, 16, 40), material);
+        pelvis.rotation.x = Math.PI / 2;
+        pelvis.position.y = 0.72;
+        group.add(pelvis);
+
+        function limb(length, radius, x, y, rz = 0) {
+          const limbMesh = new THREE.Mesh(
+            new THREE.CapsuleGeometry(radius, length, 8, 16),
+            material
+          );
+          limbMesh.position.set(x, y, 0);
+          limbMesh.rotation.z = rz;
+          group.add(limbMesh);
+        }
+
+        limb(0.72, 0.05, -0.42, 1.25, 0.35);
+        limb(0.72, 0.05,  0.42, 1.25, -0.35);
+        limb(0.68, 0.045, -0.18, 0.18, 0.08);
+        limb(0.68, 0.045,  0.18, 0.18, -0.08);
+
+        scene.add(group);
+        return group;
+      }
+
+      function fitCameraToObject(object3D) {
+        const box = new THREE.Box3().setFromObject(object3D);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+
+        const maxDim = Math.max(size.x, size.y, size.z);
+        const fov = camera.fov * (Math.PI / 180);
+        let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+        cameraZ *= 1.7;
+
+        camera.position.set(center.x, center.y + maxDim * 0.2, center.z + cameraZ);
+        controls.target.copy(center);
+        controls.update();
+      }
+
+      const loader = new GLTFLoader();
+      loader.load(
+        "./assets/models/esqueleto.glb",
+        (gltf) => {
+          modelRoot = gltf.scene;
+          scene.add(modelRoot);
+          partTitle.textContent = "Esqueleto humano carregado";
+          partText.textContent = "Modelo 3D real carregado com sucesso.";
+          fitCameraToObject(modelRoot);
+        },
+        undefined,
+        () => {
+          modelRoot = addFallbackModel();
+          partTitle.textContent = "Modelo 3D de teste";
+          partText.textContent = "O arquivo esqueleto.glb não foi encontrado. O visualizador carregou um esqueleto simplificado.";
+          fitCameraToObject(modelRoot);
+        }
+      );
+
+      resetBtn.addEventListener("click", () => {
+        if (modelRoot) fitCameraToObject(modelRoot);
+      });
+
+      spinBtn.addEventListener("click", () => {
+        autoRotate = !autoRotate;
+        spinBtn.textContent = autoRotate ? "Pausar rotação" : "Retomar rotação";
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (modelRoot && autoRotate) modelRoot.rotation.y += 0.004;
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    } catch (err) {
+      showError("O navegador bloqueou os módulos do Three.js.\n\nAbra o projeto por servidor local.\n\nErro técnico:\n" + err.message);
+      console.error(err);
+    }
+  </script>
+</body>
+</html>

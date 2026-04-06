@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="description" content="Roteiro prático dos ossos do corpo humano em app PWA 3D" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Roteiro Prático dos Ossos do Corpo Humano</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-grid"></div>
+
+  <header class="hero">
+    <div class="hero__content glass lift">
+      <p class="eyebrow">PWA 3D • Anatomia Humana</p>
+      <h1>Roteiro Prático dos Ossos do Corpo Humano</h1>
+      <p class="subtitle">Prof. Dra. Cláudia Pinheiro</p>
+
+      <div class="hero__actions">
+        <button id="installBtn" class="btn primary hidden">Instalar app</button>
+        <button id="themeBtn" class="btn secondary">Modo claro/escuro</button>
+        <button id="viewAllBtn" class="btn secondary">Ver todos os ossos</button>
+        <a href="viewer3d.html" class="btn secondary btn-link">Abrir 3D real</a>
+      </div>
+
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="Buscar osso ou região..." />
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro glass lift">
+      <h2>Explore o esqueleto humano</h2>
+      <p>
+        Este aplicativo organiza o estudo em regiões anatômicas, com visual em estilo 3D,
+        GIFs ilustrativos, espaço para anotações, upload de arquivos e fotos do laboratório.
+      </p>
+    </section>
+
+       <section id="regionTabs" class="region-tabs glass lift"></section>
+    <section id="bonesGrid" class="bones-grid"></section>
+
+    <section class="tools-panel glass lift">
+      <h2>Ferramentas do aluno</h2>
+      <div class="tool-cards">
+        <article class="mini-card">
+          <h3>Fotos</h3>
+          <p>Tire várias fotos de cada osso e salve localmente no app.</p>
+        </article>
+        <article class="mini-card">
+          <h3>Arquivos</h3>
+          <p>Anexe imagens ou documentos referentes ao estudo.</p>
+        </article>
+        <article class="mini-card">
+          <h3>Áudio</h3>
+          <p>O app pode ler o conteúdo em voz alta no celular.</p>
+        </article>
+        <article class="mini-card">
+          <h3>Offline</h3>
+          <p>Depois de instalado, o conteúdo básico funciona sem internet.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <template id="boneCardTemplate">
+    <article class="bone-card glass lift">
+      <div class="bone-card__media">
+        <img class="bone-gif" src="" alt="" />
+      </div>
+      <div class="bone-card__body">
+        <div class="bone-top">
+          <span class="tag"></span>
+          <button class="btn tiny speak-btn">Ouvir</button>
+        </div>
+        <h3 class="bone-title"></h3>
+        <p class="bone-region"></p>
+        <details>
+          <summary>Ver estruturas</summary>
+          <ul class="bone-list"></ul>
+        </details>
+        <label class="upload-btn">
+          Tirar foto / anexar imagem
+          <input class="photo-input" type="file" accept="image/*" capture="environment" multiple />
+        </label>
+        <label class="upload-btn alt">
+          Anexar arquivo
+          <input class="file-input" type="file" multiple />
+        </label>
+        <textarea class="notes" rows="5" placeholder="Anotações do aluno..."></textarea>
+        <div class="card-actions">
+          <button class="btn secondary save-btn">Salvar</button>
+          <button class="btn secondary export-btn">Exportar texto</button>
+        </div>
+        <div class="preview-gallery"></div>
+        <div class="file-list"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

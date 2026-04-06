@@ -1,0 +1,22 @@
+﻿{
+  "name": "Roteiro Prático dos Ossos do Corpo Humano",
+  "short_name": "Ossos 3D",
+  "description": "Aplicativo PWA de anatomia com visual 3D, GIFs, fotos e anotações.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#0b1020",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
